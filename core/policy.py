@@ -6,9 +6,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Optional
 
-from core.models import Permission, UserIdentity
+from core.models import UserIdentity
 
 
 @dataclass
@@ -28,7 +27,7 @@ class PolicyGuard:
         self,
         tool_name: str,
         user: UserIdentity,
-        args: Optional[dict] = None,
+        args: dict | None = None,
         package=None,
     ) -> GuardDecision:
         tool = self.registry.get(tool_name)

@@ -20,6 +20,8 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Install
         run: pip install -e ".[dev]"
+      - name: Lint (ruff)
+        run: ruff check .
       - name: Tests
         run: pytest --cov=. --cov-report=term-missing
       - name: Examples smoke run

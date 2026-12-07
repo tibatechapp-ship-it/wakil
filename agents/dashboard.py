@@ -40,7 +40,7 @@ class DashboardAgent(Agent):
         chart = self._detect_chart(msg)
 
         title = "لوحة معلومات"
-        m = re.search(r"لوحة معلومات\s*(?:عن|حول|حسب|من|لحالة)?\s*[:：]?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.I)
+        m = re.search(r"لوحة معلومات\s*(?:عن|حول|حسب|من|لحالة)?\s*[:：]?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.IGNORECASE)
         if m:
             title = m.group(1).strip()
 

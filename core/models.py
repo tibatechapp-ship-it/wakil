@@ -10,7 +10,7 @@ import json
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import Any, Optional
+from typing import Any
 
 
 # ---------------------------------------------------------------- أدوات عامة
@@ -89,7 +89,7 @@ class UserIdentity:
     name: str
     permissions: set = field(default_factory=set)
 
-    def has(self, perm: Optional[Permission]) -> bool:
+    def has(self, perm: Permission | None) -> bool:
         return perm is None or perm in self.permissions
 
 
@@ -115,7 +115,7 @@ class AgentOutput:
 class ToolContract:
     name: str
     description: str
-    permission: Optional[Permission] = None
+    permission: Permission | None = None
     requires_approval: bool = False
     input_schema: dict = field(default_factory=dict)
     result_display: list[str] = field(default_factory=list)
@@ -133,7 +133,7 @@ class EvidenceArtifact:
 class ToolResult:
     success: bool
     data: dict = field(default_factory=dict)
-    error: Optional[str] = None
+    error: str | None = None
     evidence: list[EvidenceArtifact] = field(default_factory=list)
 
 
@@ -151,9 +151,9 @@ class ExecutionRecord:
     user_id: str
     action: ProposedAction
     status: str                    # verified | rejected | failed
-    tool_result: Optional[ToolResult] = None
-    verified: Optional[VerificationVerdict] = None
-    approval_id: Optional[str] = None
+    tool_result: ToolResult | None = None
+    verified: VerificationVerdict | None = None
+    approval_id: str | None = None
     created_at: datetime = field(default_factory=utcnow)
 
 
@@ -163,7 +163,7 @@ class ApprovalRequest:
     action: ProposedAction
     user_id: str
     created_at: datetime = field(default_factory=utcnow)
-    decision: Optional[str] = None
+    decision: str | None = None
 
 
 @dataclass

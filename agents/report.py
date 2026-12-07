@@ -27,7 +27,7 @@ class ReportAgent(Agent):
         m = re.search(
             r"(?:تقرير|أعد تقريراً|أنشئ تقريراً|جهز تقريراً)\s*"
             r"(?:عن|حول|حسب|بشأن)?\s*[:：]?\s*(.+?)(?=$|[،,؛;])",
-            message, flags=re.I,
+            message, flags=re.IGNORECASE,
         )
         if m:
             return m.group(1).strip()

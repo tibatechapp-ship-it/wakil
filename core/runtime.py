@@ -5,9 +5,9 @@
 """
 from __future__ import annotations
 
-from agents.audit import AuditAgent
 from agents.analytics import AnalyticsAgent
 from agents.archive import ArchiveAgent
+from agents.audit import AuditAgent
 from agents.communication import CommunicationAgent
 from agents.conversation import ConversationAgent
 from agents.dashboard import DashboardAgent
@@ -35,7 +35,6 @@ from core.models import Permission, UserIdentity
 from core.orchestrator import Orchestrator
 from core.policy import PolicyGuard
 from core.router import AgentRouter
-from agents.report import ReportAgent  # noqa: E402
 from execution.store import AppStore
 from execution.tools import ToolRegistry
 from verification.verifier import IndependentVerifier

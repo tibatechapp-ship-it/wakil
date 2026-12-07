@@ -37,10 +37,10 @@ class SearchAgent(Agent):
     def _extract_query(message: str) -> str:
         text = message
         for token in _REMOVAL_TOKENS:
-            text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.I)
+            text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.IGNORECASE)
         text = text.strip(" \t-–—:،,؛;؟?")
-        text = re.sub(r"^عن\s+", "", text, flags=re.I)
-        text = re.sub(r"^من\s+", "", text, flags=re.I)
+        text = re.sub(r"^عن\s+", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"^من\s+", "", text, flags=re.IGNORECASE)
         return text.strip()
 
     @staticmethod

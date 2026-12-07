@@ -81,7 +81,7 @@ def main():
         print(" -", a.tool, dict(list(a.args.items())[:2]))
 
     # (4) سلامة سجل التدقيق
-    ok, problems = deps["ledger"].verify_integrity()
+    ok, _problems = deps["ledger"].verify_integrity()
     print(f"\n=== سجل التدقيق: سليم = {ok} ===")
 
 

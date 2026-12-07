@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from core.models import ApprovalDecision, AssistantMode, AssistantRequest, AttachmentRef
+from core.models import ApprovalDecision, AssistantMode, AssistantRequest
 from core.runtime import build_runtime
 
 
@@ -75,7 +75,7 @@ def main():
     print("إجراءات مقترحة:", len(off_resp.proposed_actions))
     deps["store"].integrations["calendar"]["connected"] = True
 
-    ok, problems = deps["ledger"].verify_integrity()
+    ok, _problems = deps["ledger"].verify_integrity()
     print(f"\n=== سجل التدقيق: سليم = {ok} ===")
 
 

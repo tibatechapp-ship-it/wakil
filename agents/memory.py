@@ -36,7 +36,7 @@ class MemoryAgent(Agent):
         low2 = text.lower()
         if low2.startswith("في المستقبل"):
             text = text[len("في المستقبل"):].lstrip(" \t:：،,;-")
-        text = re.sub(r"\s*كتفضيل\s*$", "", text, flags=re.I).strip()
+        text = re.sub(r"\s*كتفضيل\s*$", "", text, flags=re.IGNORECASE).strip()
         return text
 
     @staticmethod
@@ -75,7 +75,7 @@ class MemoryAgent(Agent):
                     query = msg[len(p):].strip(" \t:：،,;-")
                     break
             if not query:
-                m = re.search(r"(?:ذاكرة|تفضيل|ذاكرتي)\s*(?:عن|بشأن)?\s*[:：]?\s*(.+)$", msg, flags=re.I)
+                m = re.search(r"(?:ذاكرة|تفضيل|ذاكرتي)\s*(?:عن|بشأن)?\s*[:：]?\s*(.+)$", msg, flags=re.IGNORECASE)
                 if m:
                     query = m.group(1).strip()
             tokens = self._match_tokens(query)

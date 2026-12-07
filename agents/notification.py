@@ -94,7 +94,7 @@ class NotificationAgent(Agent):
             due = _extract_due(msg)
             text = msg
             for token in CREATE_TRIGGERS:
-                text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.I)
+                text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.IGNORECASE)
             text = re.sub(r"^\s*(?:إلى|لـ|ل)\s*\S+\s*", "", text)
             text = text.strip(" \t-–—:،,؛;؟?") or "تنبيه"
             action = ProposedAction(

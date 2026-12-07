@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from agents.base import Agent, AgentRuntime
-from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentity
+from core.models import AgentOutput, ContextPackage, UserIdentity
 
 TOOL_KEYWORDS = {
     "send_message": ["رسالة", "send_message"],
@@ -74,8 +74,8 @@ class PolicyAgent(Agent):
 
         # تقرير الصلاحيات الشامل
         lines = [
-            f"تقرير السياسات للمستخدم «{user.name}» في المحادثة "
-            f"{package.request.conversation_id}:"
+            (f"تقرير السياسات للمستخدم «{user.name}» في المحادثة "
+            f"{package.request.conversation_id}:")
         ]
         for name in rt.engine.registry.names():
             contract = rt.engine.registry.get(name).contract

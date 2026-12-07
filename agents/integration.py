@@ -23,7 +23,7 @@ class IntegrationAgent(Agent):
     description = "التكاملات الخارجية: التقويم والبريد والتخزين والبحث"
 
     def _title(self, msg: str) -> str | None:
-        m = re.search(r"أنشئ\s+حدثاً\s*(?:[:：])?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.I)
+        m = re.search(r"أنشئ\s+حدثاً\s*(?:[:：])?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.IGNORECASE)
         if not m:
             return None
         title = m.group(1).strip()
@@ -48,14 +48,14 @@ class IntegrationAgent(Agent):
         return ""
 
     def _subject(self, msg: str) -> str:
-        m = re.search(r"(?:بعنوان|الموضوع)\s*[:：]?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.I)
+        m = re.search(r"(?:بعنوان|الموضوع)\s*[:：]?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.IGNORECASE)
         return m.group(1).strip() if m else "بدون موضوع"
 
     def _body(self, msg: str) -> str:
         m = re.search(
             r"(?:أرسل\s+بريداً|أرسل\s+إيميل|راسل)\s*(?:إلى)?\s*.+?"
             r"(?:بمحتوى|محتوى|نص|بالمحتوى)\s*[:：]?\s*(.+)$",
-            msg, flags=re.I,
+            msg, flags=re.IGNORECASE,
         )
         return m.group(1).strip() if m else msg
 
@@ -154,7 +154,7 @@ class IntegrationAgent(Agent):
 
         # تذكير عبر التكاملات
         if "ذكّرني" in msg:
-            text = re.sub(r"ذكّرني\s*", "", msg, flags=re.I).strip()
+            text = re.sub(r"ذكّرني\s*", "", msg, flags=re.IGNORECASE).strip()
             action = ProposedAction(
                 tool="manage_reminder",
                 args={"text": text, "remind_at": ""},

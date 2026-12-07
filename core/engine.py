@@ -9,7 +9,6 @@ from core.models import (
     ApprovalDecision,
     ApprovalRequest,
     ExecutionRecord,
-    Permission,
     ProposedAction,
     ToolResult,
     UserIdentity,
@@ -87,13 +86,13 @@ class ExecutionEngine:
 
         try:
             result = tool.execute(action.args, actor_id)
-        except Exception as exc:  # عزل أعطال الأدوات عن المنظومة
+        except Exception as exc:  # noqa: BLE001 - عزل أعطال الأدوات عن المنظومة مقصود
             return self._reject(action, actor_id, f"استثناء في الأداة: {exc}", approval_id)
 
         evidence = []
         try:
             evidence = tool.probe(action, actor_id, result) or []
-        except Exception:
+        except Exception:  # noqa: BLE001 - فشل جمع الأدلة لا يجب أن يُسقط التنفيذ
             evidence = []
         result.evidence = list(result.evidence or []) + list(evidence)
 

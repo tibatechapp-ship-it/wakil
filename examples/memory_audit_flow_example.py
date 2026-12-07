@@ -14,7 +14,7 @@ from core.runtime import build_runtime
 def main():
     orch, deps = build_runtime()
 
-    q = lambda: orch.handle(AssistantRequest(  # noqa: E731
+    q = lambda: orch.handle(AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="ماذا تتذكر عني؟", mode=AssistantMode.ASSIST,
     ))

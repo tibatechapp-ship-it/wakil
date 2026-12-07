@@ -23,8 +23,8 @@ class ArchiveAgent(Agent):
     def _extract_query(message: str) -> str:
         text = message
         for token in ("ابحث في الأرشيف", "ابحث في", "ابحث", "البحث في", "في الأرشيف", "أرشيف"):
-            text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.I)
-        text = re.sub(r"^عن\s+", "", text, flags=re.I)
+            text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"^عن\s+", "", text, flags=re.IGNORECASE)
         return text.strip(" \t-–—:،,؛;؟?")
 
     def run(self, package: ContextPackage, user: UserIdentity, rt: AgentRuntime) -> AgentOutput:
@@ -69,7 +69,7 @@ class ArchiveAgent(Agent):
                 )
             att = attachments[0]
             reason = ""
-            m = re.search(r"(?:ملاحظة|سبب)\s*[:：]?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.I)
+            m = re.search(r"(?:ملاحظة|سبب)\s*[:：]?\s*(.+?)(?=$|[،,؛;])", msg, flags=re.IGNORECASE)
             if m:
                 reason = m.group(1).strip()
             action = ProposedAction(

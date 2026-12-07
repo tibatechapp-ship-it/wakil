@@ -79,7 +79,7 @@ def main():
     rec5 = orch.execute_approved(appr5.approval_id, "user_alice")
     print(f"الحالة: {rec5.status} | الملف المستعاد: {rec5.tool_result.data['name']}")
 
-    ok, problems = deps["ledger"].verify_integrity()
+    ok, _problems = deps["ledger"].verify_integrity()
     print(f"\n=== سجل التدقيق: سليم = {ok} ===")
 
 

@@ -28,7 +28,7 @@ class AuditLedger:
             {"seq": seq, "kind": kind, "actor": actor, "ts": ts, "payload": payload},
             sort_keys=True, ensure_ascii=False, default=str,
         )
-        return hashlib.sha256(f"{prev}|{blob}".encode("utf-8")).hexdigest()
+        return hashlib.sha256(f"{prev}|{blob}".encode()).hexdigest()
 
     def append(self, kind: str, actor: str, payload: dict | None = None) -> LedgerEvent:
         seq = len(self.events) + 1

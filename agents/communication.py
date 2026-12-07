@@ -13,10 +13,10 @@ from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentit
 KNOWN_USERS = {"أليس": "user_alice", "بوب": "user_bob", "كارول": "user_carol"}
 
 INTENT_PATTERNS = {
-    "announce": re.compile(r"(?:أعلن|بلّغ|أبلغ|أخبر|أعلن للفريق|أبلغ الفريق)", re.I),
-    "follow_up": re.compile(r"(?:متابعة|تابع|لاحقاً بعد|بعد ذلك أرسل)", re.I),
-    "request": re.compile(r"(?:اطلب|اسأل|استفسر)", re.I),
-    "thanks": re.compile(r"(?:اشكر|شكر|قم بشكر)", re.I),
+    "announce": re.compile(r"(?:أعلن|بلّغ|أبلغ|أخبر|أعلن للفريق|أبلغ الفريق)", re.IGNORECASE),
+    "follow_up": re.compile(r"(?:متابعة|تابع|لاحقاً بعد|بعد ذلك أرسل)", re.IGNORECASE),
+    "request": re.compile(r"(?:اطلب|اسأل|استفسر)", re.IGNORECASE),
+    "thanks": re.compile(r"(?:اشكر|شكر|قم بشكر)", re.IGNORECASE),
 }
 
 _REMOVAL_TOKENS = (
@@ -48,9 +48,9 @@ class CommunicationAgent(Agent):
     def _extract_content(message: str) -> str:
         text = message
         for token in _REMOVAL_TOKENS:
-            text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.I)
+            text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.IGNORECASE)
         for name in KNOWN_USERS:
-            text = re.sub(rf"\s*(?:إلى|ل)\s*{name}\s*", " ", text, flags=re.I)
+            text = re.sub(rf"\s*(?:إلى|ل)\s*{name}\s*", " ", text, flags=re.IGNORECASE)
         text = re.sub(r"^\s*" + "|".join(KNOWN_USERS) + r"\s*[:：]\s*", "", text)
         return text.strip(" \t-–—:،,؛;؟?") or "(بدون نص)"
 

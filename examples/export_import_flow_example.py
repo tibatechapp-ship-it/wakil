@@ -69,7 +69,7 @@ def main():
     rec4 = r4.executions[0]
     print(f"الحالة: {rec4.status} | السبب: {rec4.tool_result.error if rec4.tool_result else ''}")
 
-    ok, problems = deps["ledger"].verify_integrity()
+    ok, _problems = deps["ledger"].verify_integrity()
     print(f"\n=== سجل التدقيق: سليم = {ok} ===")
 
 

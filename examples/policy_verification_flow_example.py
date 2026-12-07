@@ -52,7 +52,7 @@ def main():
     ))
     print(v_resp.reply[:600])
 
-    ok, problems = deps["ledger"].verify_integrity()
+    ok, _problems = deps["ledger"].verify_integrity()
     print(f"\n=== سجل التدقيق: سليم = {ok} ===")
 
 

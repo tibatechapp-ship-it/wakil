@@ -2,7 +2,6 @@
 
 كل اختبار يتحقق من: التوجيه الصحيح → السياسات → التنفيذ → التحقق المستقل → المخزن.
 """
-import pytest
 
 from core.models import (
     ApprovalDecision,
@@ -34,7 +33,7 @@ def _approve_and_execute(orch, deps, resp, user_id):
 
 # ================================================================ النواة
 def test_build_runtime_has_all_agents_and_tools(rt):
-    orch, deps = rt
+    _orch, deps = rt
     assert len(deps["agents"]) == 23
     assert len(deps["registry"]) == 34
 
@@ -69,7 +68,7 @@ def test_document_agent_extracts_csv_table(rt):
 
 
 def test_verifier_detects_document_tampering(rt):
-    orch, deps = rt
+    _orch, deps = rt
     from execution.tools import DocumentAnalysisTool
 
     content = "المهمة,المسؤول\nتوثيق,كارول\n"
@@ -187,7 +186,7 @@ def test_calendar_gated_when_disconnected(rt):
     orch, deps = rt
     deps["store"].integrations["calendar"]["connected"] = False
     try:
-        from core.models import AssistantRequest, AssistantMode
+        from core.models import AssistantMode, AssistantRequest
         req = AssistantRequest(
             user_id="user_alice", conversation_id="conv_team",
             message="أنشئ حدثاً: اجتماع", mode=AssistantMode.PREPARE,
@@ -261,8 +260,8 @@ def test_storage_upload_denied_without_permission(rt):
 
 # ================================================================ السياسات والتحقق والتدقيق
 def test_policy_agent_explains_denial_for_bob_email(rt):
-    orch, deps = rt
-    from core.models import AssistantRequest, AssistantMode
+    orch, _deps = rt
+    from core.models import AssistantMode, AssistantRequest
     req = AssistantRequest(
         user_id="user_bob", conversation_id="conv_team",
         message="لماذا لا أستطيع إرسال بريد؟", mode=AssistantMode.ASSIST,
@@ -275,8 +274,8 @@ def test_policy_agent_explains_denial_for_bob_email(rt):
 
 
 def test_policy_agent_reports_full_posture(rt):
-    orch, deps = rt
-    from core.models import AssistantRequest, AssistantMode
+    orch, _deps = rt
+    from core.models import AssistantMode, AssistantRequest
     req = AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="اعرض سياسات الصلاحيات", mode=AssistantMode.ASSIST,
@@ -292,7 +291,7 @@ def test_verifier_agent_reports_records_and_integrity(rt):
     resp = _execute(orch, deps, "user_alice", "أرسل بريداً إلى بوب بعنوان تحديث بمحتوى نص")
     _approve_and_execute(orch, deps, resp, "user_alice")
 
-    from core.models import AssistantRequest, AssistantMode
+    from core.models import AssistantMode, AssistantRequest
     vq = AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="اعرض تقرير التحقق لإجراءاتي", mode=AssistantMode.ASSIST,
@@ -307,7 +306,7 @@ def test_verifier_agent_reverify_still_valid(rt):
     resp = _execute(orch, deps, "user_alice", "أرسل بريداً إلى بوب بعنوان تحديث بمحتوى نص")
     _approve_and_execute(orch, deps, resp, "user_alice")
 
-    from core.models import AssistantRequest, AssistantMode
+    from core.models import AssistantMode, AssistantRequest
     vq = AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="أعد التحقق من الإجراءات", mode=AssistantMode.ASSIST,
@@ -318,8 +317,8 @@ def test_verifier_agent_reverify_still_valid(rt):
 
 
 def test_audit_agent_reports_events_and_integrity(rt):
-    orch, deps = rt
-    from core.models import AssistantRequest, AssistantMode
+    orch, _deps = rt
+    from core.models import AssistantMode, AssistantRequest
     q = AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="اعرض سجل التدقيق", mode=AssistantMode.ASSIST,
@@ -334,7 +333,7 @@ def test_audit_agent_detects_tamper(rt):
     deps["ledger"].append(kind="test.audit", actor="tester", payload={"step": 1})
     deps["ledger"].events[0].payload["tampered"] = True
 
-    from core.models import AssistantRequest, AssistantMode
+    from core.models import AssistantMode, AssistantRequest
     q = AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="تحقق من سلامة سجل التدقيق", mode=AssistantMode.ASSIST,
@@ -375,7 +374,7 @@ def test_memory_recall_isolated_per_user(rt):
     orch, deps = rt
     deps["memory"].save_preference(owner_id="user_alice", scope="personal", content="تفضيل أليس الخاص")
 
-    from core.models import AssistantRequest, AssistantMode
+    from core.models import AssistantMode, AssistantRequest
     req = AssistantRequest(
         user_id="user_bob", conversation_id="conv_team",
         message="ماذا تتذكر عني؟", mode=AssistantMode.ASSIST,
@@ -708,8 +707,8 @@ def test_import_requires_approval_and_verification(rt):
 
 # ================================================================ المهام والتخطيط
 def test_task_agent_prepare_mode_proposes_without_executing(rt):
-    orch, deps = rt
-    from core.models import AssistantRequest, AssistantMode
+    orch, _deps = rt
+    from core.models import AssistantMode, AssistantRequest
     req = AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="أنشئ مهمة: توثيق المخاطر — المسؤول كارول — قبل نهاية الشهر",
@@ -723,8 +722,8 @@ def test_task_agent_prepare_mode_proposes_without_executing(rt):
 
 
 def test_conversation_fallback(rt):
-    orch, deps = rt
-    from core.models import AssistantRequest, AssistantMode
+    orch, _deps = rt
+    from core.models import AssistantMode, AssistantRequest
     req = AssistantRequest(
         user_id="user_alice", conversation_id="conv_team",
         message="مرحبا، من أنت؟", mode=AssistantMode.ASSIST,

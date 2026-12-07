@@ -42,15 +42,15 @@ class TranslationAgent(Agent):
         """استخراج النص المراد ترجمته بعد إزالة الأوامر والهدف."""
         text = msg
         for pat in REMOVAL_PATTERNS:
-            text = re.sub(rf"{pat}\s*[:：]?", "", text, flags=re.I)
-        text = re.sub(r"^(?:ترجم|ترجمي|ترجمه|ترجمة|الترجمة)\s*[:：]?\s*", "", text, flags=re.I)
+            text = re.sub(rf"{pat}\s*[:：]?", "", text, flags=re.IGNORECASE)
+        text = re.sub(r"^(?:ترجم|ترجمي|ترجمه|ترجمة|الترجمة)\s*[:：]?\s*", "", text, flags=re.IGNORECASE)
         for name in LANG_NAMES:
-            text = re.sub(rf"(?:إلى|إلي)\s*(?:ال)?{name}\s*[:：]?\s*", "", text, flags=re.I)
+            text = re.sub(rf"(?:إلى|إلي)\s*(?:ال)?{name}\s*[:：]?\s*", "", text, flags=re.IGNORECASE)
         return text.strip(" \t-–—:،,؛;؟?\"“”«»'")
 
     @staticmethod
     def _target_lang(msg: str) -> str | None:
-        m = re.search(r"إلى\s*(?:ال)?([^\s،,؛;]+)", msg, flags=re.I)
+        m = re.search(r"إلى\s*(?:ال)?([^\s،,؛;]+)", msg, flags=re.IGNORECASE)
         if not m:
             return None
         key = m.group(1).strip()

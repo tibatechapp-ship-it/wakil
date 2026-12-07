@@ -84,7 +84,7 @@ class ReminderAgent(Agent):
         if any(low.startswith(t) for t in CREATE_TRIGGERS) or any(k in low for k in CREATE_TRIGGERS):
             text = msg
             for token in CREATE_TRIGGERS:
-                text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.I)
+                text = re.sub(re.escape(token) + r"\s*", "", text, flags=re.IGNORECASE)
             text = text.strip(" \t-–—:،,؛;؟?")
             when = _extract_when(msg)
             if not text:

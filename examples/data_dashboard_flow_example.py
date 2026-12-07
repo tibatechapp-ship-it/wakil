@@ -68,7 +68,7 @@ def main():
     rec5 = r5.executions[0]
     print(f"الحالة: {rec5.status} | السبب: {rec5.tool_result.error if rec5.tool_result else ''}")
 
-    ok, problems = deps["ledger"].verify_integrity()
+    ok, _problems = deps["ledger"].verify_integrity()
     print(f"\n=== سجل التدقيق: سليم = {ok} ===")
 
 
