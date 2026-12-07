@@ -123,7 +123,9 @@ def build_runtime(seed: bool = True):
 
 def _seed(store: AppStore, ledger: AuditLedger) -> None:
     """بذرة عرض: محادثة فريق + ثلاث مهام + حدث إقلاع للسجل."""
-    ledger.append("system.boot", "system", {"framework": "wakil", "version": "0.2.0"})
+    from core import __version__
+
+    ledger.append("system.boot", "system", {"framework": "wakil", "version": __version__})
 
     store.add_message("conv_team", "user_alice", "قررنا إطلاق النسخة التجريبية نهاية الشهر")
     store.add_message("conv_team", "user_bob", "سأجهز صفحة الهبوط قبل موعد الإطلاق")

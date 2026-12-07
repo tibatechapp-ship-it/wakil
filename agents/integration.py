@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 
 from agents.base import Agent, AgentRuntime
-from agents.task import KNOWN_USERS
+from agents.known_users import KNOWN_USERS
 from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentity
 
 WEEKDAY_TO_DATE = {

@@ -58,6 +58,11 @@ class AppStore:
             msgs = [dict(m) for m in self.messages.get(conversation_id, [])]
             return msgs[-limit:] if limit else msgs
 
+    def list_all_messages(self) -> list[dict]:
+        """كل الرسائل عبر المحادثات (قراءة محمية — للتصدير والبحث العام)."""
+        with self.lock:
+            return [dict(m) for msgs in self.messages.values() for m in msgs]
+
     # ================================================================ مهام
     def create_task(self, *, title: str, description: str = "", assignee_id: str = "",
                     due_date: str = "", creator_id: str = "") -> dict:
@@ -152,6 +157,11 @@ class AppStore:
             rec = self.attachments.get(attachment_id)
             return dict(rec) if rec else None
 
+    def list_attachments(self) -> list[dict]:
+        """كل المرفقات النشطة (قراءة محمية — للبحث العام والتصدير)."""
+        with self.lock:
+            return [dict(a) for a in self.attachments.values()]
+
     # ================================================================ أرشيف
     def archive_document(self, *, attachment_id: str, reason: str = "", archived_by: str = "") -> dict | None:
         with self.lock:
@@ -201,9 +211,6 @@ class AppStore:
                     del self.archives[i]
                     return rec
             return None
-
-    def find_archive_by_restored(self, attachment_id: str) -> dict | None:
-        return None  # في v0.2 يكفي وجود الملف النشط بعد الاسترجاع
 
     # ================================================================ بريد
     def send_email(self, *, to: str, subject: str, body: str, sender_id: str) -> dict:

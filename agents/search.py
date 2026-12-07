@@ -8,9 +8,8 @@ from __future__ import annotations
 import re
 
 from agents.base import Agent, AgentRuntime
+from agents.known_users import KNOWN_USERS
 from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentity
-
-KNOWN_USER_IDS = {"أليس": "user_alice", "بوب": "user_bob", "كارول": "user_carol"}
 
 QUICK_TRIGGERS = ("ابحث في المحادثة", "دوّر في الرسائل", "ابحث بين الرسائل", "ابحث ضمن المحادثة")
 EXTERNAL_TRIGGERS = ("الإنترنت", "الويب", "ويب", "الشبكة", "مصادر خارجية", "داخلي وخارجي", "خارجي")
@@ -46,7 +45,7 @@ class SearchAgent(Agent):
     @staticmethod
     def _extract_authors(message: str) -> list[str]:
         authors = []
-        for name, uid in KNOWN_USER_IDS.items():
+        for name, uid in KNOWN_USERS.items():
             if name in message:
                 authors.append(uid)
         return authors

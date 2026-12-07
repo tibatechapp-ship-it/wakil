@@ -8,12 +8,11 @@ from __future__ import annotations
 import re
 
 from agents.base import Agent, AgentRuntime
+from agents.known_users import KNOWN_USERS
 from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentity
 
-KNOWN_USERS = {"أليس": "user_alice", "بوب": "user_bob", "كارول": "user_carol"}
-
 CREATE_TRIGGERS = ("نبهني", "نبه", "أبلغني", "أرسل إشعاراً", "أرسل إشعار", "إشعاراً", "تنبيه", "نوطة")
-LIST_TRIGGERS = ("اعرض الإشعارات", "ما الإشعارات", "إشعاراتي", "المنبهات", "عرض الإشعارات")
+LIST_TRIGGERS = ("اعرض الإشعارات", "ما الإشعارات", "إشعاراتي", "عرض الإشعارات")
 READ_TRIGGERS = ("علّم", "كمقروء", "قرأت الإشعار")
 
 _DAYS = {

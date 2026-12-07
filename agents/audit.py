@@ -1,15 +1,15 @@
-"""Audit Agent — نافذة قراءة فقط فوق سجل التدقيق (تقريري).
+"""Audit Agent — نافذة قراءة فقط فوق سجل التدقيق (تقريري، محمية بصلاحية).
 
-يعرض آخر الأحداث مع ملخص حسب النوع، يفلتر حسب الأداة أو job_id،
-ويفحص سلامة السلسلة التشفيرية ونقاط الارتكاز الموقّعة.
-"""
+يتطلب صلاحية audit.read، ويعرض آخر الأحداث مع ملخص حسب النوع، يفلتر حسب
+الأداة أو job_id، ويفحص سلامة السلسلة التشفيرية ونقاط الارتكاز الموقّعة.
+محتوى أحداث المستخدمين الآخرين يُحجب — السجل للتدقيق لا للتسريب."""
 from __future__ import annotations
 
 import json
 import re
 
 from agents.base import Agent, AgentRuntime
-from core.models import AgentOutput, ContextPackage, UserIdentity
+from core.models import AgentOutput, ContextPackage, Permission, UserIdentity
 
 TOOL_FILTERS = (
     "send_message", "create_task", "update_task", "search_messages",
@@ -30,6 +30,16 @@ class AuditAgent(Agent):
     description = "فحص سجل التدقيق وعرض العمليات وسلامة السلسلة"
 
     def run(self, package: ContextPackage, user: UserIdentity, rt: AgentRuntime) -> AgentOutput:
+        # بوابة الصلاحية: السجل يحمل محتوى الجميع — العرض محمي بـ audit.read
+        if not user.has(Permission.AUDIT_READ):
+            return AgentOutput(
+                agent=self.name,
+                reply_text=(
+                    "عرض سجل التدقيق يتطلب صلاحية audit.read وغير متاح لحسابك. "
+                    "يمكنك الاطلاع على نتائج تنفيذك عبر وكيل التحقق (verifier)."
+                ),
+            )
+
         msg = package.request.message.lower()
         events = rt.ledger.events
 
@@ -46,7 +56,11 @@ class AuditAgent(Agent):
 
         lines = [f"سجل التدقيق — آخر {len(shown)} حدثاً:"]
         for e in reversed(shown):
-            payload_preview = json.dumps(e.payload, ensure_ascii=False, default=str)[:110]
+            # حجب محتوى أحداث المستخدمين الآخرين — أحداث النظام والتحقق علنية
+            if e.actor == user.id or e.actor in ("system", "verifier"):
+                payload_preview = json.dumps(e.payload, ensure_ascii=False, default=str)[:110]
+            else:
+                payload_preview = "(محجوب — حدث مستخدم آخر)"
             lines.append(f"#{e.seq} [{e.kind}] ({e.actor}) {payload_preview}")
 
         counts: dict[str, int] = {}

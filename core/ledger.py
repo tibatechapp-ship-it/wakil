@@ -58,7 +58,9 @@ class AuditLedger:
             recomputed = self._compute_hash(ev.seq, ev.kind, ev.actor, ev.ts, ev.payload, prev)
             if recomputed != ev.hash:
                 problems.append(f"حدث #{ev.seq}: الهاش لا يطابق المحتوى (احتمال عبث)")
-            if ev.prev_hash != prev and prev != "GENESIS":
+            # prev_hash للحدث الأول يجب أن يساوي «GENESIS» بالضبط — فحصه يكشف
+            # عبث ارتكاز بداية السلسلة أيضاً (كان مستثنى سابقاً بغير مبرر).
+            if ev.prev_hash != prev:
                 problems.append(f"حدث #{ev.seq}: انقطاع في السلسلة")
             prev = ev.hash
 

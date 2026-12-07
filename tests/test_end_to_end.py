@@ -731,3 +731,153 @@ def test_conversation_fallback(rt):
     resp = orch.handle(req)
     assert resp.agent == "conversation"
     assert resp.reply
+
+
+# ================================================================ v0.2.2 — تحصينات المراجعة
+def test_rejected_approval_is_not_executed(rt):
+    """قرار الرفض يحترم — كان التنفيذ يجري رغم الرفض الصريح."""
+    orch, deps = rt
+    resp = _execute(orch, deps, "user_alice", "صدّر المهام إلى ملف csv")
+    appr = resp.pending_approvals[0]
+    deps["engine"].approve(ApprovalDecision(
+        approval_id=appr.approval_id, decision="rejected", decided_by="user_alice",
+    ))
+    rec = orch.execute_approved(appr.approval_id, "user_alice")
+    assert rec.status == "rejected"
+    assert not any(a.get("source") == "export" for a in deps["store"].list_attachments())
+
+
+def test_engine_execute_refuses_gated_tool_without_approval(rt):
+    """بوابة الموافقة في المحرك نفسه — لا تجاوز باستدعاء مباشر."""
+    _orch, deps = rt
+    action = ProposedAction(tool="send_email", args={"to": "x@y.z", "subject": "s", "body": "b"})
+    rec = deps["engine"].execute(action, "user_alice")
+    assert rec.status == "rejected"
+    assert not deps["store"].list_emails(sender_id="user_alice")
+
+
+def test_approve_ignores_foreign_decider_and_bad_decision(rt):
+    """الاعتماد من غير صاحب الطلب أو بقرار غير صالح يُتجاهل حتمياً."""
+    orch, deps = rt
+    resp = _execute(orch, deps, "user_alice", "صدّر المهام إلى ملف csv")
+    appr = resp.pending_approvals[0]
+    out = deps["engine"].approve(ApprovalDecision(
+        approval_id=appr.approval_id, decision="approved", decided_by="user_bob",
+    ))
+    assert out is None
+    out2 = deps["engine"].approve(ApprovalDecision(
+        approval_id=appr.approval_id, decision="maybe", decided_by="user_alice",
+    ))
+    assert out2 is None
+    assert not any(a.get("source") == "export" for a in deps["store"].list_attachments())
+
+
+def test_execute_approved_only_for_owner(rt):
+    """التنفيذ المعتمد متاح لصاحب الطلب فقط."""
+    orch, deps = rt
+    resp = _execute(orch, deps, "user_alice", "صدّر المهام إلى ملف csv")
+    appr = resp.pending_approvals[0]
+    deps["engine"].approve(ApprovalDecision(
+        approval_id=appr.approval_id, decision="approved", decided_by="user_alice",
+    ))
+    rec = orch.execute_approved(appr.approval_id, "user_carol")
+    assert rec.status == "rejected"
+    assert not any(a.get("source") == "export" for a in deps["store"].list_attachments())
+
+
+def test_audit_agent_requires_audit_read_permission(rt):
+    orch, _deps = rt
+    from core.models import AssistantMode, AssistantRequest
+    resp = orch.handle(AssistantRequest(
+        user_id="user_bob", conversation_id="conv_team",
+        message="اعرض سجل التدقيق", mode=AssistantMode.ASSIST,
+    ))
+    assert "audit.read" in (resp.reply or "")
+
+
+def test_audit_agent_masks_other_users_payloads(rt):
+    """محتوى أحداث مستخدم آخر محجوب في عرض السجل حتى لمن يملك الصلاحية."""
+    orch, deps = rt
+    resp = _execute(orch, deps, "user_alice", "في المستقبل أريد كل تقاريري بالعربية")
+    assert resp.pending_approvals
+
+    from core.models import AssistantMode, AssistantRequest
+    view = orch.handle(AssistantRequest(
+        user_id="user_carol", conversation_id="conv_team",
+        message="اعرض سجل التدقيق", mode=AssistantMode.ASSIST,
+    ))
+    assert "محجوب" in (view.reply or "")
+    assert "تقاريري بالعربية" not in (view.reply or "")
+
+
+def test_genesis_prev_hash_tampering_detected(rt):
+    _, deps = rt
+    deps["ledger"].events[0].prev_hash = "TAMPERED"
+    ok, problems = deps["ledger"].verify_integrity()
+    assert not ok
+    assert any("انقطاع" in p for p in problems)
+
+
+def test_alarms_request_lists_instead_of_garbage_create(rt):
+    """«اعرض المنبهات» عرض — لا إنشاء تذكير بنص مشوّه؛ والقائمة الفارغة موثقة بدليل."""
+    orch, deps = rt
+    before = len(deps["store"].list_reminders("user_alice"))
+    resp = _execute(orch, deps, "user_alice", "اعرض المنبهات")
+    rec = resp.executions[-1]
+    assert rec.action.tool == "list_reminders"
+    assert rec.status == "verified"
+    assert len(deps["store"].list_reminders("user_alice")) == before
+
+
+def test_task_agent_updates_task_by_id_with_approval(rt):
+    orch, deps = rt
+    t = deps["store"].create_task(
+        title="توثيق واجهة", description="", assignee_id="user_alice", creator_id="user_alice",
+    )
+    resp = _execute(orch, deps, "user_alice", f"أنجز {t['id']}")
+    assert resp.pending_approvals
+    assert resp.pending_approvals[0].action.args["task_id"] == t["id"]
+    rec, _ = _approve_and_execute(orch, deps, resp, "user_alice")
+    assert rec.status == "verified"
+    assert deps["store"].get_task(t["id"])["status"] == "done"
+
+
+def test_task_agent_asks_for_id_when_unknown(rt):
+    orch, _deps = rt
+    from core.models import AssistantMode, AssistantRequest
+    resp = orch.handle(AssistantRequest(
+        user_id="user_alice", conversation_id="conv_team",
+        message="أنجز المهمة", mode=AssistantMode.EXECUTE,
+    ))
+    assert not resp.proposed_actions
+    assert not resp.executions
+    assert "task_" in (resp.reply or "")
+
+
+def test_import_json_list_of_dicts(rt):
+    """استيراد JSON فعلي (قائمة كائنات) — كان يُفسَّر خطأً كـ CSV."""
+    orch, deps = rt
+    import json as _json
+    content = _json.dumps([
+        {"المهمة": "مهمة ج", "المسؤول": "أليس", "الموعد": "2026-12-15"},
+        {"المهمة": "مهمة د", "المسؤول": "بوب", "الموعد": "2026-12-20"},
+    ], ensure_ascii=False)
+    ref = AttachmentRef(id="doc_imp_json", name="imp.json", mime_type="application/json", size_bytes=len(content))
+    deps["store"].register_attachment(ref, content=content)
+
+    resp = _execute(orch, deps, "user_alice", "استورد المهام من الملف المرفق", [ref])
+    rec, _ = _approve_and_execute(orch, deps, resp, "user_alice")
+    assert rec.status == "verified"
+    assert rec.tool_result.data["created"] == 2
+
+
+def test_notification_tool_probe_aligned_without_recipient(rt):
+    """غياب to_user_id لا يكسر التحقق — الافتراضي موحّد بين execute و probe."""
+    _, deps = rt
+    from execution.tools import SendNotificationTool
+    tool = SendNotificationTool(deps["store"])
+    action = ProposedAction(tool="send_notification", args={"text": "تنبيه تجربة"})
+    result = tool.execute(action.args, "user_alice")
+    arts = tool.probe(action, "user_alice", result)
+    verdict = deps["verifier"].verify(action, result, arts, tool.contract)
+    assert verdict.valid

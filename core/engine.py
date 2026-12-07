@@ -42,8 +42,14 @@ class ExecutionEngine:
         return appr
 
     def approve(self, decision: ApprovalDecision) -> ApprovalRequest | None:
+        """تسجيل قرار موافقة — حتمي: قرار صحيح + من صاحب الطلب نفسه فقط."""
         appr = self.pending.get(decision.approval_id)
         if appr is None:
+            return None
+        if decision.decision not in ("approved", "rejected"):
+            return None
+        if decision.decided_by != appr.user_id:
+            # لا أحد يعتمد طلب غيره — الاعتماد مرتبط بصاحب الطلب حصراً
             return None
         appr.decision = decision.decision
         self.ledger.append(
@@ -51,6 +57,25 @@ class ExecutionEngine:
             {"approval_id": decision.approval_id, "tool": appr.action.tool},
         )
         return appr
+
+    def execute_approved(self, approval_id: str, actor_id: str) -> ExecutionRecord:
+        """تنفيذ إجراء معتمد — يرفض التنفيذ إن كان القرار رفضاً أو من غير صاحب الطلب."""
+        appr = self.pending.get(approval_id)
+        if appr is None:
+            return None
+        if appr.decision != "approved":
+            self.pending.pop(approval_id, None)
+            return self._reject(
+                appr.action, actor_id,
+                "الإجراء مرفوض أو لم يُعتمد صراحةً — لا تنفيذ", approval_id=approval_id,
+            )
+        if appr.user_id != actor_id:
+            return self._reject(
+                appr.action, actor_id,
+                "التنفيذ متاح لصاحب الطلب فقط", approval_id=approval_id,
+            )
+        self.pending.pop(approval_id, None)
+        return self.execute(appr.action, actor_id, approval_id=approval_id)
 
     # ---------------------------------------------------------------- التنفيذ
     def _reject(self, action: ProposedAction, user_id: str, error: str, approval_id=None) -> ExecutionRecord:
@@ -83,6 +108,15 @@ class ExecutionEngine:
         decision = self.guard.decide(action.tool, user, action.args)
         if not decision.allowed:
             return self._reject(action, actor_id, "; ".join(decision.reasons), approval_id)
+
+        # بوابة الموافقة الحتمية: قراءة من عقد الأداة لا من اقتراح الوكيل —
+        # أي أداة requires_approval=True لا تنفَّذ هنا إلا عبر execute_approved.
+        if decision.requires_approval and approval_id is None:
+            return self._reject(
+                action, actor_id,
+                "هذا الإجراء يتطلب موافقة مرتبطة قبل التنفيذ (بوابة العقد الحتمية)",
+                approval_id,
+            )
 
         try:
             result = tool.execute(action.args, actor_id)

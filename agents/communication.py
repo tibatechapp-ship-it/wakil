@@ -8,9 +8,8 @@ from __future__ import annotations
 import re
 
 from agents.base import Agent, AgentRuntime
+from agents.known_users import KNOWN_USERS
 from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentity
-
-KNOWN_USERS = {"أليس": "user_alice", "بوب": "user_bob", "كارول": "user_carol"}
 
 INTENT_PATTERNS = {
     "announce": re.compile(r"(?:أعلن|بلّغ|أبلغ|أخبر|أعلن للفريق|أبلغ الفريق)", re.IGNORECASE),

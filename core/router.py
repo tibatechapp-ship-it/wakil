@@ -96,7 +96,7 @@ class AgentRouter:
         if any(k in m for k in ("استورد", "استيراد", "import")):
             return [n for n in ("import", "data", "task", "conversation") if n in self.agents]
 
-        # 6) التكاملات (قبل المستندات لأن «ارفع الملف» تخص التكاملات)
+        # 8) التكاملات (قبل المستندات لأن «ارفع الملف» تخص التكاملات)
         if any(k in m for k in (
             "حالة التكاملات", "التكاملات", "الخدمات المتصلة",
             "أنشئ حدثاً", "أنشئ اجتماعًا", "جدول اجتماع", "أضف حدث", "تقويم",
@@ -105,20 +105,20 @@ class AgentRouter:
         )):
             return [n for n in ("integration", "conversation") if n in self.agents]
 
-        # 7) الاتصالات الداخلية
+        # 9) الاتصالات الداخلية
         if any(k in m for k in (
             "راسل", "تواصل", "اتصل بـ", "خاطب", "أبلغ الفريق", "أعلن للفريق",
             "أرسل رسالة", "رسالة إلى", "متابعة",
         )):
             return [n for n in ("communication", "writing", "conversation") if n in self.agents]
 
-        # 8) البحث السريع والمتقدم (قبل المستندات لأن «الملفات» قد تدخل في طلب بحث)
+        # 10) البحث السريع والمتقدم (قبل المستندات لأن «الملفات» قد تدخل في طلب بحث)
         if any(k in m for k in (
             "ابحث", "دوّر", "اعثر", "أوجد", "بحث",
         )):
             return [n for n in ("search", "research", "conversation") if n in self.agents]
 
-        # 9) المستندات
+        # 11) المستندات
         if any(k in m for k in (
             "حلل", "اقرأ الملف", "استخرج", "قارن الملفات", "جدول",
             "pdf", "word", "csv", "ملف", "المستند", "مرفق", "مرفقات",
@@ -146,7 +146,7 @@ class AgentRouter:
         # 15) الإشعارات
         if any(k in m for k in (
             "إشعار", "إشعاراً", "نبهني", "نبه", "أبلغني", "تنبيه",
-            "نوطة", "المنبهات", "كمقروء", "علّم",
+            "نوطة", "كمقروء", "علّم",
         )):
             return [n for n in ("notification", "task", "memory", "conversation") if n in self.agents]
 

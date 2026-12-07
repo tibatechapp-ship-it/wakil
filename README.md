@@ -8,7 +8,7 @@
 *Governed Multi-Agent Framework — agents that are accountable, not imagined.*
 
 [![CI](https://github.com/tibatechapp-ship-it/wakil/actions/workflows/ci.yml/badge.svg)](https://github.com/tibatechapp-ship-it/wakil/actions/workflows/ci.yml)
-[![Tests](https://img.shields.io/badge/Tests-54%2F54_passing-5EEAD4?labelColor=0F766E)](tests/)
+[![Tests](https://img.shields.io/badge/Tests-66%2F66_passing-5EEAD4?labelColor=0F766E)](tests/)
 [![Python](https://img.shields.io/badge/Python-3.10%20%7C%203.11%20%7C%203.12-0D9488?logo=python&logoColor=white)](pyproject.toml)
 [![Deps](https://img.shields.io/badge/Runtime_deps-Zero-042F2E)](pyproject.toml)
 [![License](https://img.shields.io/badge/License-MIT-0D9488)](LICENSE)
@@ -84,7 +84,7 @@ flowchart LR
 git clone https://github.com/tibatechapp-ship-it/wakil.git && cd wakil
 pip install -e ".[dev]"
 
-pytest                                        # 54/54 ✓
+pytest                                        # 66/66 ✓
 python examples/policy_verification_flow_example.py
 ```
 
@@ -150,14 +150,14 @@ wakil/
 │   ├── ledger.py          ← AuditLedger: سلسلة هاش + ارتكازات HMAC
 │   ├── memory.py          ← MemoryEngine: ذاكرة معزولة بكل مستخدم
 │   └── runtime.py         ← build_runtime: نقطة التجميع
-├── agents/                ← 23 وكيلاً + كاتالوج
+├── agents/                ← 23 وكيلاً + كاتالوج + known_users (مرجع واحد)
 ├── execution/
 │   ├── tools.py           ← 34 أداة بعقود + probe لكل أداة
 │   └── store.py           ← AppStore: مصدر الحقيقة (RLock آمن خيطياً)
 ├── verification/
 │   └── verifier.py        ← IndependentVerifier: حكم بالأدلة
-├── tests/                 ← 54 اختباراً من طرف إلى طرف
-├── examples/              ← 11 مثالاً يعمل فعلاً
+├── tests/                 ← 66 اختباراً من طرف إلى طرف
+├── examples/              ← 9 أمثلة تعمل فعلاً
 └── docs/                  ← ARCHITECTURE · RESEARCH (بحث عالمي) · ROADMAP (الاستمرارية ثم الجدولة)
 ```
 
@@ -165,12 +165,13 @@ wakil/
 
 ## 🧪 نموذج الاختبار — ما الذي يُثبت؟
 
-الـ 54 اختباراً لا تكتفي بـ «نجح» — كل واحد يتحقق من الدورة كاملة:
+الـ 66 اختباراً لا تكتفي بـ «نجح» — كل واحد يتحقق من الدورة كاملة:
 
 - **الرفض الحتمي**: بوب (بلا صلاحيات) يُرفض في: البريد، الإشعارات، الأرشفة، التخزين، البيانات، التقارير، التصدير — قبل أي تنفيذ.
 - **التحقق المستقل**: إذا عُدِّل ملف بعد التحليل وقبل التحقق → بصمته لا تطابق → التقرير يُرفض (`test_verifier_detects_document_tampering`).
-- **كشف العبث**: تعديل أي حدث في السجل → «الهاش لا يطابق المحتوى» فوراً (`test_audit_agent_detects_tamper`).
-- **العزل**: ذاكرة أليس لا تظهر عند بوب، وتذكيراته لا تُرى، وإشعاراته ملكه (`*_isolated_per_user`).
+- **كشف العبث**: تعديل أي حدث في السجل — حتى ارتكاز البداية — → «الهاش لا يطابق المحتوى» فوراً (`test_audit_agent_detects_tamper`، `test_genesis_prev_hash_tampering_detected`).
+- **العزل**: ذاكرة أليس لا تظهر عند بوب، وتذكيراته لا تُرى، وإشعاراته ملكه، وسجل التدقيق محمي بـ `audit.read` ومحتوى أحداث الآخرين محجوب (`test_audit_agent_masks_other_users_payloads`).
+- **بوابة الموافقة الحتمية**: رفض صريح يمنع التنفيذ، والمحرك يرفض أدوات `requires_approval` بلا موافقة حتى بالاستدعاء المباشر، والاعتماد من غير صاحب الطلب يُتجاهل (`test_rejected_approval_is_not_executed` وغيرها).
 - **بوابة الصحة**: تعطيل التقويم → لا يُقترح إجراء أصلاً (`test_calendar_gated_when_disconnected`).
 
 </div>
@@ -179,7 +180,8 @@ wakil/
 
 | المرحلة | المحتوى | الحالة |
 |---------|---------|--------|
-| **v0.2** | الإطار الكامل: 23 وكيلاً · 34 أداة · دورة الحياة · 54 اختباراً | ✅ هذا الإصدار |
+| **v0.2.2** | مراجعة أمنية شاملة: بوابة موافقة حتمية بالمحرك + حماية سجل التدقيق + 12 اختبار تحصين (66) | ✅ هذا الإصدار |
+| **v0.2** | الإطار الكامل: 23 وكيلاً · 34 أداة · دورة الحياة | ✅ |
 | **M0** | طبقة استمرارية **PostgreSQL/Redis** خلف `AppStore` و`MemoryEngine` — نفس الواجهة، تخزين حقيقي | ⏳ التالية (الأساس لكل شيء) |
 | **M1** | وكيل **Scheduling/Workflow**: اعتماديات زمنية بين المهام، جداول، تشغيل مؤجل | ⏳ |
 | **M2** | ربط البحث/الترجمة بمزودات حقيقية عبر `ModelGateway` مع `allow_external` | ⏳ |

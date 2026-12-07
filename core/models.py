@@ -46,6 +46,7 @@ class Permission(str, enum.Enum):
     ARCHIVE_MANAGE = "archive.manage"
     ARCHIVE_READ = "archive.read"
     REMINDER_MANAGE = "reminder.manage"
+    AUDIT_READ = "audit.read"
 
 
 # ---------------------------------------------------------------- الأنماط

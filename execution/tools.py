@@ -57,6 +57,25 @@ def _parse_csv(content: str) -> tuple[list[str], list[list[str]]]:
     return rows[0], rows[1:]
 
 
+def _parse_tabular(content: str) -> tuple[list[str], list[list[str]]]:
+    """تفسير جدولي موحّد: JSON (قائمة كائنات أو قائمة صفوف) أو CSV."""
+    s = content.strip()
+    if s.startswith(("[", "{")):
+        try:
+            data = _json.loads(s)
+        except ValueError:
+            return _parse_csv(content)
+        if isinstance(data, dict) and isinstance(data.get("rows"), list):
+            data = data["rows"]
+        if isinstance(data, list) and data and all(isinstance(r, dict) for r in data):
+            headers = [str(h) for h in data[0]]
+            rows = [[str(r.get(h, "")) for h in headers] for r in data]
+            return headers, rows
+        if isinstance(data, list) and data and all(isinstance(r, list) for r in data):
+            return [str(h) for h in data[0]], [[str(c) for c in r] for r in data[1:]]
+    return _parse_csv(content)
+
+
 def _to_number(val):
     try:
         return float(str(val).replace(",", "").replace("٬", ""))
@@ -224,14 +243,20 @@ class SendMessageTool(Tool):
         return ToolResult(success=True, data={"message_id": rec["id"], "conversation_id": conv})
 
     def probe(self, action, actor_id, result=None):
+        """قراءة عكسية بالمعرّف الفعلي للرسالة المُنشأة — لا يكفي تطابق نص قديم."""
         conv = action.args.get("to_conversation_id", "")
+        mid = result.data.get("message_id") if result and result.success else None
         msgs = self.store.get_messages(conv)
-        ok = any(m["text"] == (action.args.get("text") or "").strip() for m in msgs)
+        ok = bool(mid and any(
+            m["id"] == mid and m["author"] == actor_id
+            and m["text"] == (action.args.get("text") or "").strip()
+            for m in msgs
+        ))
         return [
             EvidenceArtifact(
                 kind="readback",
-                description="الرسالة موجودة فعلاً في سجل المحادثة",
-                payload={"found": ok, "conversation_id": conv},
+                description="الرسالة المُنشأة موجودة فعلاً في سجل المحادثة بالمعرّف والمؤلف",
+                payload={"found": ok, "conversation_id": conv, "message_id": mid},
             )
         ]
 
@@ -497,7 +522,7 @@ class DocumentAnalysisTool(Tool):
     def _compare(content_a: str, content_b: str) -> dict:
         lines_a = content_a.splitlines()
         lines_b = content_b.splitlines()
-        diff_count = sum(1 for a, b in zip(lines_a, lines_b) if a != b)
+        diff_count = sum(1 for a, b in zip(lines_a, lines_b, strict=False) if a != b)
         diff_count += abs(len(lines_a) - len(lines_b))
         total = max(len(lines_a), len(lines_b), 1)
         return {
@@ -821,7 +846,7 @@ class SearchAdvancedTool(Tool):
 
         # 2) ملفات مرفقة
         if "attachment" in kinds:
-            for a in list(self.store.attachments.values()):
+            for a in self.store.list_attachments():
                 content = a.get("content") or ""
                 score = _score(q_tokens, a["name"] + " " + content)
                 if score > 0:
@@ -911,7 +936,8 @@ class SendEmailTool(Tool):
         ok = bool(
             rec
             and rec["to"] == action.args.get("to")
-            and rec["subject"] == action.args.get("subject")
+            # نفس الافتراضي المطبّق في execute — وإلا فشل التحقق رغم نجاح الإرسال
+            and rec["subject"] == (action.args.get("subject") or "بدون موضوع")
         )
         return [
             EvidenceArtifact(
@@ -1021,9 +1047,10 @@ class SendNotificationTool(Tool):
     def probe(self, action, actor_id, result=None):
         notif_id = result.data.get("notification_id") if result and result.success else None
         rec = self.store.get_notification(notif_id) if notif_id else None
+        # execute يستخدم actor_id كمتلقٍ افتراضي — probe يقارن بنفس القاعدة
         ok = bool(
             rec
-            and rec["to_user_id"] == action.args.get("to_user_id")
+            and rec["to_user_id"] == (action.args.get("to_user_id") or actor_id)
             and rec["text"] == action.args.get("text")
         )
         return [
@@ -1054,17 +1081,24 @@ class ListNotificationsTool(Tool):
         })
 
     def probe(self, action, actor_id, result=None):
-        if not (result and result.success):
-            return [EvidenceArtifact(kind="readback", description="لا نتائج", payload={"found": False})]
+        stored = self.store.list_notifications(actor_id)
         arts = []
-        for n in result.data.get("notifications", []):
-            stored = self.store.get_notification(n["id"])
-            ok = bool(stored and stored["to_user_id"] == actor_id)
-            arts.append(EvidenceArtifact(
-                kind="readback",
-                description="الإشعار مملوك للمستخدم",
-                payload={"found": ok, "notification_id": n["id"]},
-            ))
+        if result and result.success:
+            for n in result.data.get("notifications", []):
+                s = self.store.get_notification(n["id"])
+                ok = bool(s and s["to_user_id"] == actor_id)
+                arts.append(EvidenceArtifact(
+                    kind="readback",
+                    description="الإشعار مملوك للمستخدم",
+                    payload={"found": ok, "notification_id": n["id"]},
+                ))
+        # دليل دائم حتى للقائمة الفارغة — عدد معروض يطابق المخزن
+        ok_total = bool(result and result.success and result.data.get("total") == len(stored))
+        arts.append(EvidenceArtifact(
+            kind="readback",
+            description="عدد الإشعارات المعروض يطابق المخزن",
+            payload={"found": ok_total, "total": len(stored)},
+        ))
         return arts
 
 
@@ -1509,7 +1543,7 @@ class SearchArchiveTool(Tool):
         limit = min(int(args.get("limit") or 30), 100)
         q_tokens = set(re.findall(r"\w+", query))
         results = []
-        for a in list(self.store.archives):
+        for a in self.store.list_archives(limit=1000):
             hay = a["name"] + " " + a.get("reason", "") + " " + (a.get("content") or "")[:500]
             score = _score(q_tokens, hay)
             if score > 0:
@@ -1528,14 +1562,15 @@ class SearchArchiveTool(Tool):
         })
 
     def probe(self, action, actor_id, result=None):
+        archives = self.store.list_archives(limit=1000)
         return [
             EvidenceArtifact(
                 kind="snapshot",
                 description="لقطة مستقلة لمحتوى الأرشيف",
                 payload={
                     "snapshot_key": "archive",
-                    "hash": fingerprint({"count": len(self.store.archives)}),
-                    "row_count": len(self.store.archives),
+                    "hash": fingerprint({"count": len(archives)}),
+                    "row_count": len(archives),
                 },
             )
         ]
@@ -1599,7 +1634,8 @@ class CreateReminderTool(Tool):
         ok = bool(
             rec
             and rec["user_id"] == actor_id
-            and rec["text"] == action.args.get("text")
+            # execute يستخدم «تذكير» نصاً افتراضياً — probe يقارن بنفس القاعدة
+            and rec["text"] == (action.args.get("text") or "تذكير")
         )
         return [
             EvidenceArtifact(
@@ -1629,17 +1665,24 @@ class ListRemindersTool(Tool):
         })
 
     def probe(self, action, actor_id, result=None):
-        if not (result and result.success):
-            return [EvidenceArtifact(kind="readback", description="لا نتائج", payload={"found": False})]
+        stored = self.store.list_reminders(actor_id)
         arts = []
-        for r in result.data.get("reminders", []):
-            stored = self.store.get_reminder(r["id"])
-            ok = bool(stored and stored["user_id"] == actor_id)
-            arts.append(EvidenceArtifact(
-                kind="readback",
-                description="التذكير مملوك للمستخدم",
-                payload={"found": ok, "reminder_id": r["id"]},
-            ))
+        if result and result.success:
+            for r in result.data.get("reminders", []):
+                s = self.store.get_reminder(r["id"])
+                ok = bool(s and s["user_id"] == actor_id)
+                arts.append(EvidenceArtifact(
+                    kind="readback",
+                    description="التذكير مملوك للمستخدم",
+                    payload={"found": ok, "reminder_id": r["id"]},
+                ))
+        # دليل دائم حتى للقائمة الفارغة — عدد معروض يطابق المخزن
+        ok_total = bool(result and result.success and result.data.get("total") == len(stored))
+        arts.append(EvidenceArtifact(
+            kind="readback",
+            description="عدد التذكيرات المعروض يطابق المخزن",
+            payload={"found": ok_total, "total": len(stored)},
+        ))
         return arts
 
 
@@ -1963,10 +2006,10 @@ class ExportDataTool(Tool):
             return headers, rows
         if source == "messages":
             headers = ["id", "conversation_id", "author", "text", "ts"]
-            rows = []
-            for cid, msgs in self.store.messages.items():
-                for m in msgs:
-                    rows.append([m["id"], cid, m["author"], m["text"], m["ts"]])
+            rows = [
+                [m["id"], m["conversation_id"], m["author"], m["text"], m["ts"]]
+                for m in self.store.list_all_messages()
+            ]
             return headers, rows
         if source == "attachment":
             att = self.store.get_attachment(attachment_id)
@@ -1991,7 +2034,7 @@ class ExportDataTool(Tool):
 
         if fmt == "json":
             content = _json.dumps(
-                [dict(zip(headers, r)) for r in rows],
+                [dict(zip(headers, r, strict=False)) for r in rows],
                 ensure_ascii=False, indent=2, default=str,
             )
         else:
@@ -2062,7 +2105,7 @@ class ImportDataTool(Tool):
         content = att.get("content") or ""
         target = args.get("target", "tasks")
 
-        headers, rows = _parse_csv(content)
+        headers, rows = _parse_tabular(content)
         if not headers:
             return ToolResult(success=False, error="الملف فارغ أو غير صالح")
 

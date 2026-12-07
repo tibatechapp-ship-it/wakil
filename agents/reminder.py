@@ -11,7 +11,10 @@ from agents.base import Agent, AgentRuntime
 from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentity
 
 CREATE_TRIGGERS = ("ذكّرني", "ذكّر", "تذكير", "منبه", "أضف تذكيراً")
-LIST_TRIGGERS = ("اعرض التذكيرات", "التذكيرات", "تذكيراتي", "ما التذكيرات", "عرض التذكيرات")
+LIST_TRIGGERS = (
+    "اعرض التذكيرات", "التذكيرات", "تذكيراتي", "ما التذكيرات", "عرض التذكيرات",
+    "اعرض المنبهات", "عرض المنبهات", "ما المنبهات", "المنبهات", "منبهاتي",
+)
 DISMISS_TRIGGERS = ("ألغِ التذكير", "ألغِ", "إلغاء التذكير", "إلغاء", "أنهي التذكير", "dismiss")
 
 _WEEKDAY_TO_DATE = {

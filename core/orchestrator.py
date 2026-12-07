@@ -29,7 +29,7 @@ class Orchestrator:
             return AssistantResponse(reply="مستخدم غير معروف.", agent="system")
 
         chain = self.router.route(request.message)
-        agent = self.agents.get(chain[0]) if chain else None
+        agent = next((self.agents[n] for n in chain if n in self.agents), None)
         if agent is None:
             return AssistantResponse(reply="لا يوجد وكيل متاح لهذا الطلب.", agent="system")
 
@@ -62,7 +62,9 @@ class Orchestrator:
                     summary_parts.append(f"✗ رُفض «{action.tool}»: {err}")
                     continue
 
-                if action.requires_approval:
+                if action.requires_approval or decision.requires_approval:
+                    # الموافقة إلزامية إذا طلبها الوكيل أو قررها عقد الأداة الحتمي —
+                    # وكيل خاطئ لا يستطيع تجاوز متطلب العقد بإسقاط علمه.
                     appr = self.engine.register_approval(action, user.id)
                     response.pending_approvals.append(appr)
                     summary_parts.append(f"⏳ بانتظار موافقتك: {action.summary}")
@@ -90,8 +92,8 @@ class Orchestrator:
         return response
 
     def execute_approved(self, approval_id: str, actor_id: str):
-        """تنفيذ إجراء بعد اعتماده صراحةً — نفس الدورة الكاملة."""
-        appr = self.engine.pending.pop(approval_id, None)
-        if appr is None:
-            return None
-        return self.engine.execute(appr.action, actor_id, approval_id=approval_id)
+        """تنفيذ إجراء بعد اعتماده صراحةً — نفس الدورة الكاملة.
+
+        المنطق الحتمي (قرار معتمد + صاحب الطلب فقط) في المحرك نفسه —
+        هنا تفويض صرف."""
+        return self.engine.execute_approved(approval_id, actor_id)

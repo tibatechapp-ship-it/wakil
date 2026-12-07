@@ -4,13 +4,10 @@ from __future__ import annotations
 import re
 
 from agents.base import Agent, AgentRuntime
+from agents.known_users import KNOWN_USERS
 from core.models import AgentOutput, ContextPackage, ProposedAction, UserIdentity
 
-KNOWN_USERS = {
-    "أليس": "user_alice",
-    "بوب": "user_bob",
-    "كارول": "user_carol",
-}
+TASK_ID_RE = re.compile(r"task_[0-9a-f]{6,16}", re.IGNORECASE)
 
 
 class TaskAgent(Agent):
@@ -23,16 +20,33 @@ class TaskAgent(Agent):
         # تحديث حالة مهمة
         if any(k in msg for k in ("أنجز", "أكمل المهمة", "أغلق المهمة", "أعد فتح")):
             status = "done" if "أعد فتح" not in msg else "open"
+            # استخراج المعرّف من الرسالة، وإلا مطابقة عنوانية على المهام المفتوحة —
+            # اقتراح تحديث بمعرّف فارغ كان يفشل حتمياً عند التنفيذ.
+            m_id = TASK_ID_RE.search(msg)
+            task_id = m_id.group(0) if m_id else ""
+            if not task_id:
+                for t in rt.store.list_tasks():
+                    if t.get("status") == "open" and t.get("title") and t["title"] in msg:
+                        task_id = t["id"]
+                        break
+            if not task_id:
+                return AgentOutput(
+                    agent=self.name,
+                    reply_text=(
+                        "اذكر معرف المهمة (task_...) أو عنوانها الحرفي لتحديث حالتها، "
+                        "مثل: «أنجز task_ab12cd34ef56» أو «أنجز المهمة: صفحة الهبوط»."
+                    ),
+                )
             action = ProposedAction(
                 tool="update_task",
-                args={"task_id": "", "status": status},
-                summary=f"تحديث حالة مهمة إلى: {status}",
+                args={"task_id": task_id, "status": status},
+                summary=f"تحديث حالة المهمة {task_id} إلى: {status}",
                 requires_approval=True,
                 approval_reason="تعديل حالة مهمة يتطلب موافقة مرتبطة بالمهمة",
             )
             return AgentOutput(
                 agent=self.name,
-                reply_text=f"سأحدّث حالة المهمة إلى «{status}» — أذكر معرف المهمة إن كان محدداً.",
+                reply_text=f"سأحدّث حالة المهمة {task_id} إلى «{status}» — بانتظار موافقتك.",
                 proposed_actions=[action],
             )
 
